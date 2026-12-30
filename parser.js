@@ -1,4 +1,4 @@
-// parser.js —— TXT 语法解析模块（export 供 main.js import）
+// parser.js — TXT syntax parser module (exported for main.js import)
 
 function parseClr(raw) {
   const s = String(raw).trim().toLowerCase();
@@ -19,7 +19,7 @@ const RING_RE   = /^ring\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s
 /**
  * circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
  * ring(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
- * clr: none 或 不带#的 3/6 位十六进制 RGB；行尾分号必需
+ * clr: none or 3/6-digit hex RGB without #; trailing semicolon required
  */
 export function parseTxt(text) {
   const shapes = [];

@@ -1,9 +1,9 @@
-// renderer.js —— 视图变换与绘制模块（export 供 main.js import）
+// renderer.js — view transform and drawing module (exported for main.js import)
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   let shapes = [];
-  let view = { scale: 1, ox: 0, oy: 0 }; // 世界 -> 屏幕: sx = x*scale + ox, sy = -y*scale + oy
+  let view = { scale: 1, ox: 0, oy: 0 }; // world -> screen: sx = x*scale + ox, sy = -y*scale + oy
   let dpr = window.devicePixelRatio || 1;
 
   const sx = x => x * view.scale + view.ox;
@@ -78,7 +78,7 @@ export function createRenderer(canvas) {
       }
       if (s.strokeDisplay && s.strokeColor && s.strokeWidth > 0) {
         ctx.strokeStyle = s.strokeColor;
-        // strokeWidth 直接是屏幕像素，不乘 view.scale → 缩放粗细恒定
+        // strokeWidth is in screen pixels, independent of view.scale
         ctx.lineWidth = s.strokeWidth;
         ctx.stroke();
       }
