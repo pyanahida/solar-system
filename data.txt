@@ -1,9 +1,9 @@
 # 平面直角坐标系，无网格无坐标轴
 # circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
-# circle(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
+# ring(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
 # clr: none 或 不带#的3/6位十六进制RGB
 circle(0,0,40,3a86ff,true,ffffff,2);
 circle(60,30,25,none,true,ff006e,4);
 circle(-60,-20,18,ffbe0b,false,none,1);
-circle(0,0,50,70,00ffaa,true,ffffff,2);
-circle(90,-40,10,20,none,true,ff006e,3);
+ring(0,0,50,70,00ffaa,true,ffffff,2);
+ring(90,-40,10,20,none,true,ff006e,3);
