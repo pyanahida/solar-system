@@ -59,10 +59,16 @@ export function createRenderer(canvas) {
       const cx = sx(s.cx), cy = sy(s.cy);
       ctx.beginPath();
       if (s.type === 'circle') {
-        ctx.arc(cx, cy, Math.abs(s.r) * view.scale, 0, Math.PI * 2);
+        const r = Math.abs(s.r) * view.scale;
+        ctx.moveTo(cx + r, cy);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
       } else if (s.type === 'ring') {
-        ctx.arc(cx, cy, s.r1 * view.scale, 0, Math.PI * 2);
-        ctx.arc(cx, cy, s.r2 * view.scale, 0, Math.PI * 2);
+        const r1 = s.r1 * view.scale;
+        const r2 = s.r2 * view.scale;
+        ctx.moveTo(cx + r1, cy);
+        ctx.arc(cx, cy, r1, 0, Math.PI * 2);
+        ctx.moveTo(cx + r2, cy);
+        ctx.arc(cx, cy, r2, 0, Math.PI * 2);
       } else {
         continue;
       }
