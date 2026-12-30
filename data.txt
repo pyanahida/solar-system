@@ -1,0 +1,6 @@
+# circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
+# clr: none 或 3/6 位不带 # 的十六进制 RGB
+circle(0,0,40,3a86ff,true,ffffff,2);
+circle(60,30,25,none,true,ff006e,4);
+circle(-60,-20,18,ffbe0b,false,none,1);
+circle(-30,50,30,f0f,true,0a0,3);

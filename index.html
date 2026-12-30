@@ -24,52 +24,54 @@
 // ============================================================
 // 配置区：语法解析器占位，后续按给定语法替换 parseTxt()
 // ============================================================
-const DEFAULT_TXT = `# 等待 .txt 文件
-# 当前为占位渲染，语法确定后替换 parseTxt()
-line 0 0 100 0
-line 100 0 100 60
-line 100 60 0 60
-line 0 60 0 0
-circle 50 30 20
+const DEFAULT_TXT = `# 平面直角坐标系，无网格无坐标轴
+# circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
+# clr: none 或 不带#的3/6位十六进制RGB
+circle(0,0,40,3a86ff,true,ffffff,2);
+circle(60,30,25,none,true,ff006e,4);
+circle(-60,-20,18,ffbe0b,false,none,1);
 `;
 
 /**
- * 把 .txt 文本解析为图元数组。
- * 返回格式（示例，语法确定后改这里）：
- *   [ { type: 'line', x1, y1, x2, y2 }, { type: 'circle', cx, cy, r }, ... ]
+ * 解析 clr: none 或 3/6 位不带 # 的十六进制 RGB
+ * 返回 '#rgb' / '#rrggbb' / null
+ */
+function parseClr(raw) {
+  const s = String(raw).trim().toLowerCase();
+  if (s === 'none') return null;
+  if (/^[0-9a-f]{3}$/.test(s)) return '#' + s;
+  if (/^[0-9a-f]{6}$/.test(s)) return '#' + s;
+  return null;
+}
+
+function parseBool(raw) {
+  const s = String(raw).trim().toLowerCase();
+  return s === 'true' || s === '1';
+}
+
+/**
+ * 解析 .txt 为图元数组。
+ * 当前支持：circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
  */
 export function parseTxt(text) {
   const shapes = [];
+  const re = /^circle\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*;?\s*$/i;
   for (const raw of text.split(/\r?\n/)) {
     const s = raw.trim();
     if (!s || s.startsWith('#')) continue;
-    const p = s.split(/\s+/);
-    const n = x => Number(x);
-    switch (p[0].toLowerCase()) {
-      case 'line':
-        if (p.length >= 5) shapes.push({ type: 'line', x1: n(p[1]), y1: n(p[2]), x2: n(p[3]), y2: n(p[4]) });
-        break;
-      case 'circle':
-        if (p.length >= 4) shapes.push({ type: 'circle', cx: n(p[1]), cy: n(p[2]), r: n(p[3]) });
-        break;
-      case 'rect':
-        if (p.length >= 5) shapes.push({ type: 'rect', x: n(p[1]), y: n(p[2]), w: n(p[3]), h: n(p[4]) });
-        break;
-      case 'polyline': {
-        const pts = [];
-        for (let i = 1; i + 1 < p.length; i += 2) pts.push([n(p[i]), n(p[i + 1])]);
-        if (pts.length >= 2) shapes.push({ type: 'polyline', pts });
-        break;
-      }
-      case 'polygon': {
-        const pts = [];
-        for (let i = 1; i + 1 < p.length; i += 2) pts.push([n(p[i]), n(p[i + 1])]);
-        if (pts.length >= 3) shapes.push({ type: 'polygon', pts });
-        break;
-      }
-      default:
-        break;
-    }
+    const m = s.match(re);
+    if (!m) continue;
+    const x = Number(m[1]), y = Number(m[2]), r = Number(m[3]);
+    const sw = Number(m[7]);
+    if (![x, y, r, sw].every(Number.isFinite)) continue;
+    shapes.push({
+      type: 'circle',
+      cx: x, cy: y, r,
+      fill: parseClr(m[4]),
+      strokeDisplay: parseBool(m[5]),
+      strokeColor: parseClr(m[6]),
+      strokeWidth: sw,
+    });
   }
   return shapes;
 }
@@ -104,10 +106,10 @@ function fitView() {
     if (y < minY) minY = y; if (y > maxY) maxY = y;
   };
   for (const s of shapes) {
-    if (s.type === 'line') { acc(s.x1, s.y1); acc(s.x2, s.y2); }
-    else if (s.type === 'circle') { acc(s.cx - s.r, s.cy - s.r); acc(s.cx + s.r, s.cy + s.r); }
-    else if (s.type === 'rect') { acc(s.x, s.y); acc(s.x + s.w, s.y + s.h); }
-    else if (s.pts) s.pts.forEach(([x, y]) => acc(x, y));
+    if (s.type === 'circle') {
+      acc(s.cx - s.r, s.cy - s.r);
+      acc(s.cx + s.r, s.cy + s.r);
+    }
   }
   const w = Math.max(maxX - minX, 1e-6);
   const h = Math.max(maxY - minY, 1e-6);
@@ -124,36 +126,25 @@ const sy = y => y * view.scale + view.oy;
 function render() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, innerWidth, innerHeight);
-  ctx.strokeStyle = '#e8e8e8';
-  ctx.lineWidth = STROKE_PX;          // 关键：固定屏幕像素，不乘 view.scale
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.beginPath();
 
   for (const s of shapes) {
-    switch (s.type) {
-      case 'line':
-        ctx.moveTo(sx(s.x1), sy(s.y1));
-        ctx.lineTo(sx(s.x2), sy(s.y2));
-        break;
-      case 'circle':
-        ctx.moveTo(sx(s.cx + s.r), sy(s.cy));
-        ctx.arc(sx(s.cx), sy(s.cy), Math.abs(s.r) * view.scale, 0, Math.PI * 2);
-        break;
-      case 'rect':
-        ctx.rect(sx(s.x), sy(s.y), s.w * view.scale, s.h * view.scale);
-        break;
-      case 'polyline':
-      case 'polygon':
-        if (s.pts.length) {
-          ctx.moveTo(sx(s.pts[0][0]), sy(s.pts[0][1]));
-          for (let i = 1; i < s.pts.length; i++) ctx.lineTo(sx(s.pts[i][0]), sy(s.pts[i][1]));
-          if (s.type === 'polygon') ctx.closePath();
-        }
-        break;
+    if (s.type !== 'circle') continue;
+    const cx = sx(s.cx), cy = sy(s.cy), r = Math.abs(s.r) * view.scale;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    if (s.fill) {
+      ctx.fillStyle = s.fill;
+      ctx.fill();
+    }
+    if (s.strokeDisplay && s.strokeColor && s.strokeWidth > 0) {
+      ctx.strokeStyle = s.strokeColor;
+      // 关键：strokeWidth 为屏幕像素，不乘 view.scale，缩放时粗细恒定
+      ctx.lineWidth = s.strokeWidth;
+      ctx.stroke();
     }
   }
-  ctx.stroke();
 }
 
 // 交互：滚轮以鼠标为中心缩放，拖拽平移
