@@ -26,13 +26,13 @@
 // ============================================================
 const DEFAULT_TXT = `# 平面直角坐标系，无网格无坐标轴
 # circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
-# circle(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
+# ring(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
 # clr: none 或 不带#的3/6位十六进制RGB
 circle(0,0,40,3a86ff,true,ffffff,2);
 circle(60,30,25,none,true,ff006e,4);
 circle(-60,-20,18,ffbe0b,false,none,1);
-circle(0,0,50,70,00ffaa,true,ffffff,2);
-circle(90,-40,10,20,none,true,ff006e,3);
+ring(0,0,50,70,00ffaa,true,ffffff,2);
+ring(90,-40,10,20,none,true,ff006e,3);
 `;
 
 /**
@@ -55,20 +55,20 @@ function parseBool(raw) {
 /**
  * 解析 .txt 为图元数组。
  * circle(x,y,r,color,stroke_display,stroke_color,stroke_width);
- * circle(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
+ * ring(x,y,r1,r2,color,stroke_display,stroke_color,stroke_width);  r1 < r2
  */
+const CIRCLE_RE = /^circle\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*;\s*$/i;
+const RING_RE   = /^ring\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*;\s*$/i;
+
 export function parseTxt(text) {
   const shapes = [];
-  const re = /^circle\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*(?:,\s*([^)]+)\s*)?\)\s*;\s*$/i;
   for (const raw of text.split(/\r?\n/)) {
     const s = raw.trim();
     if (!s || s.startsWith('#')) continue;
-    const m = s.match(re);
-    if (!m) continue;
-    const x = Number(m[1]), y = Number(m[2]);
-    const isRing = m[8] !== undefined;
-    if (!isRing) {
-      const r = Number(m[3]), sw = Number(m[7]);
+
+    let m = s.match(CIRCLE_RE);
+    if (m) {
+      const x = Number(m[1]), y = Number(m[2]), r = Number(m[3]), sw = Number(m[7]);
       if (![x, y, r, sw].every(Number.isFinite)) continue;
       shapes.push({
         type: 'circle', cx: x, cy: y, r,
@@ -77,8 +77,12 @@ export function parseTxt(text) {
         strokeColor: parseClr(m[6]),
         strokeWidth: sw,
       });
-    } else {
-      const r1 = Number(m[3]), r2 = Number(m[4]), sw = Number(m[8]);
+      continue;
+    }
+
+    m = s.match(RING_RE);
+    if (m) {
+      const x = Number(m[1]), y = Number(m[2]), r1 = Number(m[3]), r2 = Number(m[4]), sw = Number(m[8]);
       if (![x, y, r1, r2, sw].every(Number.isFinite)) continue;
       if (!(r1 < r2)) continue;
       shapes.push({
